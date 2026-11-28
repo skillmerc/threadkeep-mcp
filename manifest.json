@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "threadkeep-mcp",
   "display_name": "Threadkeep Memory",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Search and read the chats you saved with the Threadkeep browser extension, from Claude Desktop. Read-only, stays on your computer.",
   "long_description": "Threadkeep saves your ChatGPT, Claude, Gemini and DeepSeek chats as Markdown files in a folder you choose. This extension lets Claude search that folder and quote what you discussed before.\n\n- Three read-only tools: search_chats, get_chat and list_chats.\n- Reads only the chats listed in the folder's `.threadkeep/index.json`, and refuses to start on any other folder.\n- Never writes a file and opens no network connection. Your chats stay on your computer.\n\nMade by SKILLMERC.",
   "author": {

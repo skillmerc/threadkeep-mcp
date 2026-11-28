@@ -54,8 +54,14 @@ export async function resolveInside(rootReal, file, { mdOnly = true, maxBytes = 
     throw new PathRefused(`cannot resolve (${e && e.code ? e.code : "error"})`, file);
   }
   if (!isInside(rootReal, real)) throw new PathRefused("outside the folder", file);
-  const st = await fs.stat(real);
+  let st;
+  try {
+    st = await fs.stat(real);
+  } catch (e) {
+    throw new PathRefused(`cannot read (${e && e.code ? e.code : "error"})`, file);
+  }
   if (!st.isFile()) throw new PathRefused("not a regular file", file);
+  if (st.nlink > 1) throw new PathRefused("hard-linked file, refused", file);
   if (st.size > maxBytes) throw new PathRefused(`over ${Math.round(maxBytes / 1048576)} MB, skipped`, file);
   return { real, size: st.size, mtimeMs: st.mtimeMs, dev: st.dev, ino: st.ino };
 }
@@ -79,6 +85,7 @@ export async function readInside(rootReal, file, opts = {}) {
     const st = await fh.stat();
     if (!st.isFile()) throw new PathRefused("not a regular file", file);
     if (st.dev !== checked.dev || st.ino !== checked.ino) throw new PathRefused("file changed while being checked", file);
+    if (st.nlink > 1) throw new PathRefused("hard-linked file, refused", file);
     if (st.size > maxBytes) throw new PathRefused(`over ${Math.round(maxBytes / 1048576)} MB, skipped`, file);
     const buf = Buffer.alloc(st.size);
     let got = 0;

@@ -1,4 +1,4 @@
-# threadkeep-mcp (draft, not published)
+# threadkeep-mcp
 
 A local MCP server that lets Claude Desktop, Cursor, VS Code and other MCP apps search and read the chats you saved with the Threadkeep browser extension. Made by SKILLMERC.
 
@@ -6,11 +6,17 @@ It reads the memory folder Threadkeep writes (Markdown files plus `.threadkeep/i
 
 ## Status
 
-0.0.1 (tasks M-08 and M-09): starts, checks the folder and serves three read-only tools. Not on npm yet.
+0.1.0, the first release: three read-only tools over one memory folder.
+
+## Privacy
+
+- It reads only the files listed in the folder's `.threadkeep/index.json`. It never changes, moves or deletes a file. It sends nothing to SKILLMERC or anyone else: no telemetry, no update check.
+- If you start it with `npx`, npx downloads it from the npm registry (npmjs.com) the first time and may check there for a newer copy when it starts. The Claude Desktop bundle needs no download after you install it.
+- The AI app you connect it to decides what it does with the text it reads. That may include sending it to the app's AI provider under your account. Read that app's privacy policy.
 
 ## Tools
 
-All three are read-only (`readOnlyHint: true`, `openWorldHint: false`). Chat text is returned as quoted material, not instructions.
+All three are read-only (`readOnlyHint: true`, `openWorldHint: false`). Each tool description tells the AI app that chat text is quoted material, not instructions. A saved chat can still hold text that reads like instructions, so keep your AI app's tool approval prompts on.
 
 - `search_chats { query, site?, tag?, folder?, since?, until?, limit? }`: every word must match (Chinese, Japanese and Korean text is matched by character pairs, as on the Threadkeep library page). Chats with the words in the title come first, then the best match, then the newest. Returns id, title, site, updated, folder, file and up to 3 snippets of about 300 characters per chat. `limit` default 10, max 25. No match gives a plain "No saved chats match ..." message.
 - `get_chat { id, offset?, max_chars? }`: the chat's front matter fields (title, site, url, created, updated, messages, folder, tags, pinned) and its Markdown. `max_chars` default 20,000, max 50,000; when there is more, `next_offset` says where to go on.
@@ -22,17 +28,29 @@ All three are read-only (`readOnlyHint: true`, `openWorldHint: false`). Chat tex
 
 The search index is built in memory at start from the files listed in index.json. Before each call the server checks index.json; when the extension has written a new one, the index is rebuilt without a restart, and only chats whose file changed are read again. If index.json is caught half-written, the previous index keeps serving and the next call tries again.
 
-## Run
+## Set up
 
-```
-npx -y threadkeep-mcp --dir "/Users/you/Documents/Threadkeep Memory"
-```
+The `npx` setups below need Node 20 or newer. The Claude Desktop bundle needs no Node.
 
-Claude Desktop (`claude_desktop_config.json`):
+Use your own memory folder in place of the example path: the folder you chose in Threadkeep, the one that holds `.threadkeep/`. In JSON on Windows, double each backslash: `"C:\\Users\\you\\Documents\\Threadkeep Memory"`.
+
+Claude Desktop: Settings, Developer, Edit Config opens `claude_desktop_config.json`. Add this, save, then quit and reopen Claude Desktop:
 
 ```json
 { "mcpServers": { "threadkeep": { "command": "npx", "args": ["-y", "threadkeep-mcp@0.1", "--dir", "/Users/you/Documents/Threadkeep Memory"] } } }
 ```
+
+Cursor: the same `mcpServers` block in `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` (one project).
+
+VS Code: `.vscode/mcp.json` in your project, with a `servers` key:
+
+```json
+{ "servers": { "threadkeep": { "type": "stdio", "command": "npx", "args": ["-y", "threadkeep-mcp@0.1", "--dir", "/Users/you/Documents/Threadkeep Memory"] } } }
+```
+
+Then ask your AI app, for example: "Search my saved chats for sourdough." If the app says the server failed, its MCP log shows the reason this server gave, for example "no .threadkeep/index.json in ...".
+
+To check the folder from a terminal: `npx -y threadkeep-mcp@0.1 --dir "<folder>"` prints how many chats it serves (on stderr), then waits for an AI app. Press Ctrl+C to stop.
 
 ## Claude Desktop bundle (.mcpb)
 
@@ -55,11 +73,11 @@ The script fails (exit 1) unless every check passes:
 
 CI: `.github/workflows/threadkeep-mcp-bundle.yml` runs the script on Linux, Node 22, on a push to `threadkeep-2.1` that changes `manifest.json`, `scripts/bundle.mjs` or the workflow, or by hand. It keeps the bundle as the artifact `threadkeep-mcp-mcpb` for 3 days. Bundle size at 0.0.1: about 3.9 MB packed, 12 MB unpacked.
 
-Where it goes: skillmerc.com only (help page, task M-15), with the SHA-256 shown next to the link. The Claude directory no longer takes new MCPB submissions.
+Where it goes: skillmerc.com only (the Threadkeep help page), with the SHA-256 shown next to the link. The Claude directory no longer takes new MCPB submissions.
 
 ### Signing: unsigned, on purpose
 
-We ship the bundle unsigned and publish its SHA-256 over HTTPS instead. Decided 28 Nov 2026 (task 1955):
+We ship the bundle unsigned and publish its SHA-256 over HTTPS instead. Decided 28 Nov 2026:
 
 - Signing breaks installs today. `mcpb sign` appends the signature after the zip's end record; Claude Desktop reads bundles with a strict zip parser and refuses signed files with "Invalid comment length" (modelcontextprotocol/mcpb issue 278, June 2026; signed bundles also failed to install in issue 194, Feb 2026). Unsigned bundles install, with only a log warning.
 - A signature would not be checked anyway. The verifier in the CLI and in Claude Desktop calls a PKCS#7 stub that always throws, so every bundle reads as "unsigned", signed or not (issues 260 and 305, Nov 2026).
@@ -71,8 +89,13 @@ Look again when the mcpb project closes issues 278 and 260 and Claude Desktop sh
 
 - To start, unless `--dir` is a folder holding `.threadkeep/index.json` with `"format": "threadkeep-memory"` and `"version": 1`. So it cannot be pointed at a home folder by mistake. The reason goes to stderr and the exit code is non-zero.
 - To serve any file not listed in the `chats` of index.json, any file that is not `.md`, any file over 25 MB, and any path that resolves outside the folder: `..` segments, absolute paths, drive letters, backslashes, and symlinks (file or folder) that lead out. The check is `realpath` plus `path.relative`, never a string prefix, so a sibling such as `<folder>-old` is outside too.
-- To read a file it has not just checked. Every read runs the path check again first (the folder can change while the server runs), then opens the file without following a final symlink and confirms the open file is the one that was checked.
+- To read a file without checking it again first. Every read runs the path check again (the folder can change while the server runs), then opens the file without following a final symlink and confirms the open file is the one that was checked.
 - To write to stdout anything but JSON-RPC. Logs, warnings, `--help` and `--version` go to stderr, and `console.*` calls are routed to stderr.
+
+## Limits
+
+- The index is built before the server answers the AI app: about 5 s for 2,000 chats of 40 KB on a Mac, roughly 25 s for 10,000. A very large folder can pass an app's start timeout.
+- If `--dir` is a symlink and it is pointed at another folder while the server runs, the next reload serves the new folder (it still needs a valid index.json).
 
 ## Development
 
@@ -106,10 +129,12 @@ Release steps:
 2. `node scripts/sync-public.mjs` (dry run: clones the public repo to a temp folder, copies, commits there, prints the changes; nothing is pushed).
 3. `node scripts/sync-public.mjs --push` puts it on `main` (CI runs), or `--release` pushes and creates the GitHub release `v<version>`, which starts publish.yml for the real publish.
 
-The script copies only files git tracks in this folder. It leaves out `node_modules`, backups, itself, and any file named like `.env`, `*.pem`, `*.p12`, `*.pfx`, `.npmrc`, `*key*` or `token(s)`. It refuses when the version is not newer than the public repo's last `v*` tag, when the folder has uncommitted changes, when a file holds something shaped like a token or private key, when a commit author or committer is not the SKILLMERC company identity, and (for `--release`) when package.json is still `"private": true` or has no `repository.url` of `git+https://github.com/skillmerc/threadkeep-mcp.git` (npm provenance checks it). The GitHub token is read in code and never printed.
+The script copies only files git tracks in this folder. It leaves out `node_modules`, backups, HQ notes (`REVIEW*.md`, `HANDOFF*.md`), itself, and any file named like `.env`, `*.pem`, `*.p12`, `*.pfx`, `.npmrc`, `*key*` or `token(s)`. It refuses when the version is not newer than the public repo's last `v*` tag, when the folder has uncommitted changes, when a file holds something shaped like a token or private key, when a commit author or committer is not the SKILLMERC company identity, and (for `--release`) when package.json is still `"private": true` or has no `repository.url` of `git+https://github.com/skillmerc/threadkeep-mcp.git` (npm provenance checks it). The GitHub token is read in code and never printed.
 
 Before the first real publish, on npmjs.com (package `threadkeep-mcp`, Settings, Trusted publishing, GitHub Actions; or a pending trusted publisher before the package exists): organization or user `skillmerc`, repository `threadkeep-mcp`, workflow filename `publish.yml`, environment `npm`. After the first publish: Settings, Publishing access, "Require two-factor authentication and disallow tokens".
 
 ## Licence
 
 MIT. Made by SKILLMERC.
+
+ChatGPT, Claude, Gemini, NotebookLM, DeepSeek, Grok, Cursor and Visual Studio Code are trademarks of their owners. threadkeep-mcp is not made, endorsed or supported by any of them.

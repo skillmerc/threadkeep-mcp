@@ -16,6 +16,7 @@ import { tokenize, tokenSpans, queryTokens } from "./tokenize.js";
 export const TITLE_WEIGHT = 3;
 export const MAX_TOKENS_PER_CHAT = 20000;
 const K1 = 1.2, B = 0.75;
+const MAX_FOLDER_CHARS = 1000, MAX_TAGS = 50, MAX_TAG_CHARS = 200;
 
 const str = (v, d = "") => (typeof v === "string" ? v : d);
 const time = (v) => {
@@ -51,8 +52,8 @@ function describe(entry, fields) {
     created: str(fields.created),
     updated: str(fields.updated, str(entry.updated)),
     messages: Number.isFinite(fields.messages) ? fields.messages : Number.isFinite(entry.messages) ? entry.messages : null,
-    folder: str(fields.folder, str(entry.folder)),
-    tags: tags.filter((t) => typeof t === "string"),
+    folder: str(fields.folder, str(entry.folder)).slice(0, MAX_FOLDER_CHARS),
+    tags: tags.filter((t) => typeof t === "string").slice(0, MAX_TAGS).map((t) => t.slice(0, MAX_TAG_CHARS)),
     pinned: fields.pinned === true,
     file: entry.file,
   };
@@ -232,8 +233,9 @@ export function snippets(body, tokens, { max = 3, chars = 300 } = {}) {
   // First the first hit of each query word, then the remaining hits in order.
   const order = [];
   const seen = new Set();
-  for (const s of spans) if (!seen.has(s.token)) { seen.add(s.token); order.push(s); }
-  for (const s of spans) if (!order.includes(s)) order.push(s);
+  const firsts = new Set();
+  for (const s of spans) if (!seen.has(s.token)) { seen.add(s.token); order.push(s); firsts.add(s); }
+  for (const s of spans) if (!firsts.has(s)) order.push(s);
   const windows = [];
   for (const s of order) {
     if (windows.length >= max) break;

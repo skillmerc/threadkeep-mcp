@@ -111,7 +111,7 @@ export function registerTools(server, store, { warn = () => {} } = {}) {
     {
       title: "Search saved chats",
       description:
-        "Full-text search over the user's saved ChatGPT, Claude, Gemini and DeepSeek chats in their Threadkeep memory folder. " +
+        "Full-text search over the user's saved AI chats (ChatGPT, Claude, Gemini, NotebookLM, DeepSeek, Grok) in their Threadkeep memory folder. " +
         "Use it first when the user asks what they discussed, decided or were told before. " +
         "Every word must match; chats with the words in the title rank first, then the best match, then the newest. " +
         "Returns id, title, site, updated date, file and up to 3 snippets of about 300 characters per chat; pass an id to get_chat for the full text. " +
@@ -208,8 +208,8 @@ export function registerTools(server, store, { warn = () => {} } = {}) {
         created: typeof f.created === "string" ? f.created : doc.created,
         updated: typeof f.updated === "string" ? f.updated : doc.updated,
         messages: Number.isFinite(f.messages) ? f.messages : doc.messages,
-        folder: typeof f.folder === "string" ? f.folder : doc.folder,
-        tags: Array.isArray(f.tags) ? f.tags.filter((t) => typeof t === "string") : doc.tags,
+        folder: doc.folder,
+        tags: doc.tags,
         pinned: f.pinned === true,
         file: doc.file,
       };

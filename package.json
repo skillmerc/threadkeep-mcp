@@ -1,8 +1,17 @@
 {
   "name": "threadkeep-mcp",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Local MCP server that lets AI apps search and read your Threadkeep memory folder. Read-only, stdio only, no network.",
+  "keywords": ["mcp", "model-context-protocol", "mcp-server", "threadkeep", "chat-history", "markdown", "claude", "chatgpt"],
+  "homepage": "https://github.com/skillmerc/threadkeep-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/skillmerc/threadkeep-mcp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skillmerc/threadkeep-mcp.git"
+  },
   "author": "SKILLMERC",
   "license": "MIT",
   "type": "module",

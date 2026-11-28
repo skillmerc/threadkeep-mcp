@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { resolveInside, isInside, PathRefused } from "./paths.js";
+import { resolveInside, readInside, isInside, PathRefused } from "./paths.js";
 
 export const INDEX_REL = ".threadkeep/index.json";
 export const MAX_INDEX_BYTES = 64 * 1024 * 1024;
@@ -39,7 +39,7 @@ export async function openLibrary(dir, { warn = () => {} } = {}) {
 
   let index;
   try {
-    index = JSON.parse(await fs.readFile(indexReal, "utf8"));
+    index = JSON.parse((await readInside(root, INDEX_REL, { mdOnly: false, maxBytes: MAX_INDEX_BYTES })).text);
   } catch (e) {
     throw new LibraryError(`${INDEX_REL} is not valid JSON in ${abs} (${e.message})`);
   }
