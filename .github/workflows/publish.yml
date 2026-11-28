@@ -1,0 +1,66 @@
+name: publish
+
+# Publishes threadkeep-mcp to npm with trusted publishing (OIDC) and provenance.
+# No npm token is stored in this repo: npm trusts this workflow file in this repo.
+# Runs on a published GitHub release, or by hand (dry_run defaults to true).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: test and pack only, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false # never cancel a publish half way
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: npm 11.5.1 or newer (needed for trusted publishing)
+        run: npm install -g npm@11
+      - name: Check Node 22.14+ and npm 11.5.1+
+        run: |
+          node -e '
+            const ge = (v, min) => { const a = v.split(".").map(Number), b = min.split(".").map(Number); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
+            const node = process.versions.node, npm = require("child_process").execSync("npm -v").toString().trim();
+            console.log("node", node, "npm", npm);
+            if (!ge(node, "22.14.0") || !ge(npm, "11.5.1")) { console.error("need Node 22.14+ and npm 11.5.1+"); process.exit(1); }
+          '
+      - run: npm ci
+      - run: npm test
+        env:
+          # The contract test needs the Threadkeep extension source, which is not in this repo (see ci.yml).
+          CI: ""
+      - name: Release tag matches package.json version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          echo "tag $TAG, package $VERSION"
+          test "$TAG" = "$VERSION"
+      - name: Publish (dry run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: npm publish --dry-run
+      - name: Publish to npm
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+        run: npm publish --provenance --access public
