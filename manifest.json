@@ -1,0 +1,61 @@
+{
+  "manifest_version": "0.3",
+  "name": "threadkeep-mcp",
+  "display_name": "Threadkeep Memory",
+  "version": "0.0.1",
+  "description": "Search and read the chats you saved with the Threadkeep browser extension, from Claude Desktop. Read-only, stays on your computer.",
+  "long_description": "Threadkeep saves your ChatGPT, Claude, Gemini and DeepSeek chats as Markdown files in a folder you choose. This extension lets Claude search that folder and quote what you discussed before.\n\n- Three read-only tools: search_chats, get_chat and list_chats.\n- Reads only the chats listed in the folder's `.threadkeep/index.json`, and refuses to start on any other folder.\n- Never writes a file and opens no network connection. Your chats stay on your computer.\n\nMade by SKILLMERC.",
+  "author": {
+    "name": "SKILLMERC",
+    "url": "https://skillmerc.com"
+  },
+  "homepage": "https://skillmerc.com/threadkeep/",
+  "support": "https://skillmerc.com/threadkeep/",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "bin/threadkeep-mcp.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bin/threadkeep-mcp.js",
+        "--dir",
+        "${user_config.memory_folder}"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "search_chats",
+      "description": "Full-text search over your saved chats. Every word must match; returns the best chats with short snippets and their ids."
+    },
+    {
+      "name": "get_chat",
+      "description": "Reads one saved chat as Markdown with its details (title, site, link, dates, folder, tags), in parts for long chats."
+    },
+    {
+      "name": "list_chats",
+      "description": "Lists your saved chats newest first, filtered by site, folder, tag or date, one page at a time."
+    }
+  ],
+  "tools_generated": false,
+  "prompts_generated": false,
+  "keywords": ["threadkeep", "chat history", "memory", "chatgpt", "claude", "gemini", "deepseek", "markdown", "search"],
+  "license": "MIT",
+  "privacy_policies": ["https://skillmerc.com/privacy/threadkeep/"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  },
+  "user_config": {
+    "memory_folder": {
+      "type": "directory",
+      "title": "Threadkeep memory folder",
+      "description": "The folder you chose in Threadkeep for your saved chats. It holds a .threadkeep folder. Claude can only read chats from this folder, and nothing is ever written to it.",
+      "required": true
+    }
+  }
+}

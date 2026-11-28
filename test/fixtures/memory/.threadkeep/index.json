@@ -1,0 +1,222 @@
+{
+  "format": "threadkeep-memory",
+  "version": 1,
+  "writtenAt": "2026-11-28T12:00:00Z",
+  "app": "Threadkeep 2.1.0",
+  "chats": [
+    {
+      "id": "chatgpt:6740c1f2-0001",
+      "file": "chatgpt/2026-11-21 Pricing a SaaS for agencies e63984c1.md",
+      "site": "chatgpt",
+      "title": "Pricing a SaaS for agencies",
+      "updated": "2026-11-23T10:02:11Z",
+      "messages": 2,
+      "folder": "Clients/Acme",
+      "tags": [
+        "pricing",
+        "acme"
+      ],
+      "sha256": "32693e3568a2c68256857dcc1443177b5856defeccefba2043dbd179aa78e8a9",
+      "bytes": 535
+    },
+    {
+      "id": "chatgpt:6740c1f2-0002",
+      "file": "chatgpt/2026-11-22 Kitchen shelf yes or null 484a3db1.md",
+      "site": "chatgpt",
+      "title": "Kitchen shelf: yes or null?\n---",
+      "updated": "2026-11-22T09:30:00Z",
+      "messages": 2,
+      "folder": "",
+      "tags": [],
+      "sha256": "fc084f73ca9b39ab70ae253c0bdcce294dda1dddeb1b0056364588b16d50878d",
+      "bytes": 465
+    },
+    {
+      "id": "claude:8f1e0c55-0003",
+      "file": "claude/2026-11-19 Refactor the sync planner c516a772.md",
+      "site": "claude",
+      "title": "Refactor the sync planner",
+      "updated": "2026-11-24T16:45:00Z",
+      "messages": 2,
+      "folder": "Work",
+      "tags": [
+        "code"
+      ],
+      "sha256": "e8d9e5316db481b6086e874385addeaa62ede6c6feb98ed34ac429d5423692bc",
+      "bytes": 502
+    },
+    {
+      "id": "claude:8f1e0c55-0004",
+      "file": "claude/2026-11-10 Trip to Chiang Mai 694c5cc6.md",
+      "site": "claude",
+      "title": "Trip to Chiang Mai",
+      "updated": "2026-11-12T07:20:00Z",
+      "messages": 2,
+      "folder": "Personal/Travel",
+      "tags": [
+        "travel"
+      ],
+      "sha256": "2dd43b6798a4e9ec836203b910ac1a54e50ca38369b2c6c3724aa5b769aedc63",
+      "bytes": 496
+    },
+    {
+      "id": "gemini:c0ffee00-0005",
+      "file": "gemini/2026-11-15 Sourdough schedule b5aeac5e.md",
+      "site": "gemini",
+      "title": "Sourdough schedule",
+      "updated": "2026-11-15T18:40:00Z",
+      "messages": 2,
+      "folder": "",
+      "tags": [
+        "food"
+      ],
+      "sha256": "8e91ef3fd3796cbb74e42d48450b528394de267b4a78c47a0db0ffb36991bf07",
+      "bytes": 463
+    },
+    {
+      "id": "deepseek:a1b2c3d4-0006",
+      "file": "deepseek/2026-11-18 数据库索引设计 887af9b4.md",
+      "site": "deepseek",
+      "title": "数据库索引设计",
+      "updated": "2026-11-18T03:30:00Z",
+      "messages": 2,
+      "folder": "Work",
+      "tags": [
+        "数据库",
+        "code"
+      ],
+      "sha256": "b460b01c6c1958daf14f05f690b24a3e5e4944720f93d243e3f4c55784becc5d",
+      "bytes": 513
+    },
+    {
+      "id": "bad:parent",
+      "file": "../outside.md",
+      "site": "chatgpt",
+      "title": "bad:parent",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:absolute",
+      "file": "/etc/hosts.md",
+      "site": "chatgpt",
+      "title": "bad:absolute",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:drive",
+      "file": "C:\\x.md",
+      "site": "chatgpt",
+      "title": "bad:drive",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:sibling",
+      "file": "../memory-old/a.md",
+      "site": "chatgpt",
+      "title": "bad:sibling",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:symlink",
+      "file": "chatgpt/link to outside.md",
+      "site": "chatgpt",
+      "title": "bad:symlink",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:symlink-dir",
+      "file": "linked/escape.md",
+      "site": "chatgpt",
+      "title": "bad:symlink-dir",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:oversize",
+      "file": "claude/big.md",
+      "site": "chatgpt",
+      "title": "bad:oversize",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:not-md",
+      "file": "gemini/notes.txt",
+      "site": "chatgpt",
+      "title": "bad:not-md",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:missing",
+      "file": "gemini/gone.md",
+      "site": "chatgpt",
+      "title": "bad:missing",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    },
+    {
+      "id": "bad:dotdot-mid",
+      "file": "chatgpt/../../outside.md",
+      "site": "chatgpt",
+      "title": "bad:dotdot-mid",
+      "updated": "2026-11-01T00:00:00Z",
+      "messages": 1,
+      "folder": "",
+      "tags": [],
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 1
+    }
+  ],
+  "files": [
+    {
+      "file": "README.md",
+      "sha256": "65fc2bb4a7865fd02fe7a00707226a9b5b3459587293873c24646e309a3c3ad7"
+    },
+    {
+      "file": "index.md",
+      "sha256": "990c1589fc5591e2130e083fbbba8cac9d61af40e90ac022dda094348ba9ab03"
+    }
+  ]
+}

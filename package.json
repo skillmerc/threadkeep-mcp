@@ -1,0 +1,29 @@
+{
+  "name": "threadkeep-mcp",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Local MCP server that lets AI apps search and read your Threadkeep memory folder. Read-only, stdio only, no network.",
+  "author": "SKILLMERC",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "threadkeep-mcp": "bin/threadkeep-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test/run.mjs",
+    "smoke:inspector": "node test/inspector-smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,12 @@
+# Left out of the .mcpb bundle (task 1955, M-12). A leading / anchors a pattern to this folder:
+# without it mcpb also drops same-named folders inside node_modules (dist/, test/), which breaks
+# the SDK. scripts/bundle.mjs packs from a clean copy with production dependencies only, so dev
+# dependencies never reach the bundle, and it fails if any runtime file of a dependency is missing.
+/test/
+/scripts/
+/dist/
+/coverage/
+/.github/
+*.mcpb
+*.sha256
+*.bak-*
