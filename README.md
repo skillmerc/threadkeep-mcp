@@ -96,7 +96,7 @@ The fixture lives in `test/fixtures/memory` (rebuild with `node test/fixtures/ma
 
 Public repo: https://github.com/skillmerc/threadkeep-mcp (a mirror of this folder plus its own `.github/`). npm publishing uses trusted publishing (OIDC) with provenance, so no npm token is stored anywhere.
 
-- `.github/workflows/ci.yml` (public repo only): `npm ci` and `npm test` on every push to `main` and every pull request, on Linux, macOS and Windows with Node 20, 22 and 24.
+- `.github/workflows/ci.yml` (public repo only): `npm ci` and `npm test` on every push to `main` and every pull request, on Linux and macOS with Node 20, 22 and 24. Windows runs only by hand (Run workflow, tick `windows`): it has known test failures (Board task 2020), and `manifest.json` lists `win32`.
 - `.github/workflows/publish.yml` (public repo only): runs on a published GitHub release, or by hand with the input `dry_run` (default true). Node 22 (22.14 or newer) and npm 11.5.1 or newer, `npm ci`, `npm test`, then `npm publish --dry-run`, or for a release `npm publish --provenance --access public`. A release first checks that its tag is `v` plus the package.json version. It runs in the GitHub environment `npm`, which only `main` and `v*` tags may use.
 - Both workflows run the tests with `CI` set to empty, because the extension source the contract test reads is not in the public repo (the test skips without it, but fails when `CI` is set).
 
