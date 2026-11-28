@@ -1,0 +1,137 @@
+name: npx-clean
+
+# Clean-machine check of the npx setup on skillmerc.com/threadkeep/memory/.
+# No checkout: each fresh runner fetches the PUBLISHED package from the npm
+# registry with the exact command the page gives, then speaks MCP to it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: "package spec the page tells users to run"
+        default: "threadkeep-mcp@0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npx-clean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  npx:
+    name: npx (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: versions
+        shell: bash
+        run: node --version && npm --version && npx --version
+      - name: run the page's npx command and speak MCP to it
+        shell: bash
+        env:
+          SPEC: ${{ inputs.spec }}
+        run: |
+          cat > "$RUNNER_TEMP/npx-smoke.mjs" <<'JS'
+          import { spawn, execSync } from "node:child_process";
+          import { mkdirSync, writeFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          import path from "node:path";
+
+          const spec = process.env.SPEC;
+          // A memory folder with a space in its name, like the page's "Threadkeep Memory".
+          const dir = path.join(process.env.RUNNER_TEMP, "Threadkeep Memory");
+          mkdirSync(path.join(dir, ".threadkeep"), { recursive: true });
+          mkdirSync(path.join(dir, "claude"), { recursive: true });
+          const rel = "claude/2026-11-10 Trip to Chiang Mai 694c5cc6.md";
+          const md = [
+            "---", "threadkeep: 1", 'id: "claude:8f1e0c55-0004"', 'site: "claude"', 'site_name: "Claude"',
+            'title: "Trip to Chiang Mai"', 'url: "https://example.invalid/claude/8f1e0c55-0004"',
+            'created: "2026-11-10T07:00:00Z"', 'updated: "2026-11-12T07:20:00Z"', "messages: 2",
+            'folder: "Personal/Travel"', 'tags: ["travel"]', "pinned: false", "---",
+            "# Trip to Chiang Mai", "", "## You", "", "Three days in Chiang Mai in January, what should I see?", "",
+            "## Claude", "", "Doi Suthep at sunrise, the Sunday walking street and a cooking class.", "",
+          ].join("\n");
+          writeFileSync(path.join(dir, ...rel.split("/")), md);
+          const buf = Buffer.from(md);
+          writeFileSync(path.join(dir, ".threadkeep", "index.json"), JSON.stringify({
+            format: "threadkeep-memory", version: 1, writtenAt: "2026-11-28T12:00:00Z", app: "Threadkeep 2.1.0",
+            chats: [{ id: "claude:8f1e0c55-0004", file: rel, site: "claude", title: "Trip to Chiang Mai",
+              updated: "2026-11-12T07:20:00Z", messages: 2, folder: "Personal/Travel", tags: ["travel"],
+              sha256: createHash("sha256").update(buf).digest("hex"), bytes: buf.length }],
+          }, null, 2));
+
+          // Exactly the page's config: "command": "npx", "args": ["-y", SPEC, "--dir", DIR].
+          const args = ["-y", spec, "--dir", dir];
+          const win = process.platform === "win32";
+          console.log("running: npx " + args.map((a) => JSON.stringify(a)).join(" "));
+          // Windows: npx is npx.cmd, which Node only starts through a shell; quote the folder.
+          const child = win
+            ? spawn(`npx -y ${spec} --dir "${dir}"`, { shell: true, stdio: ["pipe", "pipe", "pipe"] })
+            : spawn("npx", args, { stdio: ["pipe", "pipe", "pipe"] });
+
+          let fail = null;
+          const done = (err) => {
+            if (err && !fail) fail = err;
+            try { child.stdin.end(); } catch {}
+            setTimeout(() => {
+              try { if (win) execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: "ignore" }); else child.kill("SIGKILL"); } catch {}
+              if (fail) { console.error("FAIL: " + fail); process.exit(1); }
+              console.log("PASS: initialize, tools/list and search_chats all answered over stdio");
+              process.exit(0);
+            }, 1500);
+          };
+          const timer = setTimeout(() => done("no full answer within 150 s"), 150000);
+          child.on("error", (e) => done("spawn error: " + e.message));
+          child.on("exit", (code, sig) => { if (!finished) done(`process exited early: code ${code} signal ${sig}`); });
+          child.stderr.on("data", (d) => process.stdout.write("[stderr] " + d));
+
+          let finished = false;
+          const send = (m) => child.stdin.write(JSON.stringify(m) + "\n");
+          let out = "";
+          child.stdout.on("data", (d) => {
+            out += d;
+            let i;
+            while ((i = out.indexOf("\n")) >= 0) {
+              const line = out.slice(0, i).trim();
+              out = out.slice(i + 1);
+              if (!line) continue;
+              let msg;
+              try { msg = JSON.parse(line); } catch { return done("stdout line is not JSON-RPC: " + line.slice(0, 200)); }
+              console.log("[stdout] " + line.slice(0, 600));
+              if (msg.error) return done("JSON-RPC error: " + JSON.stringify(msg.error));
+              if (msg.id === 1) {
+                const si = msg.result && msg.result.serverInfo;
+                if (!si || si.name !== "threadkeep-mcp") return done("initialize result has no serverInfo threadkeep-mcp");
+                const want = spec.split("@")[1];
+                if (want && si.version !== want) return done(`serverInfo.version ${si.version}, expected ${want}`);
+                if (!msg.result.capabilities || !msg.result.capabilities.tools) return done("initialize result has no tools capability");
+                send({ jsonrpc: "2.0", method: "notifications/initialized" });
+                send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+              } else if (msg.id === 2) {
+                const names = (msg.result.tools || []).map((t) => t.name).sort();
+                const page = ["get_chat", "list_chats", "search_chats"];
+                if (JSON.stringify(names) !== JSON.stringify(page)) return done("tools/list gave " + JSON.stringify(names) + ", page names " + JSON.stringify(page));
+                send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_chats", arguments: { query: "Chiang Mai" } } });
+              } else if (msg.id === 3) {
+                const text = JSON.stringify(msg.result);
+                if (msg.result.isError || !text.includes("Trip to Chiang Mai")) return done("search_chats did not find the test chat: " + text.slice(0, 300));
+                finished = true;
+                clearTimeout(timer);
+                done(null);
+              }
+            }
+          });
+          send({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
+            protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "npx-clean-ci", version: "1" } } });
+          JS
+          node "$RUNNER_TEMP/npx-smoke.mjs"
