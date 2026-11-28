@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { BIN, NO_NETWORK, PKG, SITE_DIRS, makeLibrary } from "./helpers.mjs";
+import { BIN, NO_NETWORK_URL, PKG, SITE_DIRS, makeLibrary } from "./helpers.mjs";
 
 // The site filter takes the site id the extension writes into front matter.
 // This reads the writer's SITE_DIRS (the extension's src/memory/format.js) and checks
@@ -27,7 +27,7 @@ test("site ids: helpers and the tools' site description match the extension writ
   t.after(lib.cleanup);
   const client = new Client({ name: "threadkeep-mcp-test", version: "0.0.0" });
   t.after(() => client.close());
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: ["--import", NO_NETWORK, BIN, "--dir", lib.root], stderr: "pipe" }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: ["--import", NO_NETWORK_URL, BIN, "--dir", lib.root], stderr: "pipe" }));
   const { tools } = await client.listTools();
   for (const name of ["search_chats", "list_chats"]) {
     const desc = tools.find((x) => x.name === name).inputSchema.properties.site.description;

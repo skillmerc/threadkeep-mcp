@@ -42,10 +42,10 @@ Claude Desktop: Settings, Developer, Edit Config opens `claude_desktop_config.js
 
 Cursor: the same `mcpServers` block in `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` (one project).
 
-VS Code: `.vscode/mcp.json` in your project, with a `servers` key:
+VS Code (GitHub Copilot): `.mcp.json` at the root of your project (one project) or `~/.copilot/mcp-config.json` (every project), with `"type": "stdio"`:
 
 ```json
-{ "servers": { "threadkeep": { "type": "stdio", "command": "npx", "args": ["-y", "threadkeep-mcp@0.1", "--dir", "/Users/you/Documents/Threadkeep Memory"] } } }
+{ "mcpServers": { "threadkeep": { "type": "stdio", "command": "npx", "args": ["-y", "threadkeep-mcp@0.1", "--dir", "/Users/you/Documents/Threadkeep Memory"], "tools": ["*"] } } }
 ```
 
 Then ask your AI app, for example: "Search my saved chats for sourdough." If the app says the server failed, its MCP log shows the reason this server gave, for example "no .threadkeep/index.json in ...".
@@ -71,7 +71,7 @@ The script fails (exit 1) unless every check passes:
 5. It unpacks the bundle and starts the server with the exact command and arguments in `manifest.json` (as Claude Desktop does), pointed at `test/fixtures/memory`, then checks `initialize` and `tools/list`: the three tools, all read-only.
 6. It writes the SHA-256 of the bundle next to it, for the download page.
 
-CI: `.github/workflows/threadkeep-mcp-bundle.yml` runs the script on Linux, Node 22, on a push to `threadkeep-2.1` that changes `manifest.json`, `scripts/bundle.mjs` or the workflow, or by hand. It keeps the bundle as the artifact `threadkeep-mcp-mcpb` for 3 days. Bundle size at 0.0.1: about 3.9 MB packed, 12 MB unpacked.
+CI: `.github/workflows/threadkeep-mcp-bundle.yml` runs the script on Linux, Node 22, on a push to `threadkeep-2.1` that changes `manifest.json`, `scripts/bundle.mjs` or the workflow, or by hand. It keeps the bundle as the artifact `threadkeep-mcp-mcpb` for 3 days. Bundle size at 0.1.0: about 3.9 MB packed, 12 MB unpacked.
 
 Where it goes: skillmerc.com only (the Threadkeep help page), with the SHA-256 shown next to the link. The Claude directory no longer takes new MCPB submissions.
 
@@ -119,7 +119,7 @@ The fixture lives in `test/fixtures/memory` (rebuild with `node test/fixtures/ma
 
 Public repo: https://github.com/skillmerc/threadkeep-mcp (a mirror of this folder plus its own `.github/`). npm publishing uses trusted publishing (OIDC) with provenance, so no npm token is stored anywhere.
 
-- `.github/workflows/ci.yml` (public repo only): `npm ci` and `npm test` on every push to `main` and every pull request, on Linux and macOS with Node 20, 22 and 24. Windows runs only by hand (Run workflow, tick `windows`): it has known test failures (Board task 2020), and `manifest.json` lists `win32`.
+- `.github/workflows/ci.yml` (public repo only): `npm ci` and `npm test` on every push to `main` and every pull request, on Linux, macOS and Windows with Node 20, 22 and 24 (`manifest.json` lists `win32`).
 - `.github/workflows/publish.yml` (public repo only): runs on a published GitHub release, or by hand with the input `dry_run` (default true). Node 22 (22.14 or newer) and npm 11.5.1 or newer, `npm ci`, `npm test`, then `npm publish --dry-run`, or for a release `npm publish --provenance --access public`. A release first checks that its tag is `v` plus the package.json version. It runs in the GitHub environment `npm`, which only `main` and `v*` tags may use.
 - Both workflows run the tests with `CI` set to empty, because the extension source the contract test reads is not in the public repo (the test skips without it, but fails when `CI` is set).
 

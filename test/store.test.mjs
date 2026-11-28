@@ -99,7 +99,7 @@ test("store: index built from the listed files only, ranking, filters, reload re
 test("readInside re-checks the path at read time and refuses a swapped-in symlink", { skip: process.platform === "win32" }, async (t) => {
   const lib = makeLibrary();
   t.after(lib.cleanup);
-  const root = fs.realpathSync(lib.root);
+  const root = fs.realpathSync.native(lib.root);
   const file = "gemini/2026-11-15 Sourdough schedule b5aeac5e.md";
   assert.match((await readInside(root, file)).text, /sourdough/i);
   fs.rmSync(path.join(root, file));

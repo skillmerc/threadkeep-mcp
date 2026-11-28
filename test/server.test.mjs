@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { BIN, NO_NETWORK, makeLibrary } from "./helpers.mjs";
+import { BIN, NO_NETWORK_URL, makeLibrary } from "./helpers.mjs";
 
 test("SDK stdio client: initialize, tools/list and ping against the fixture, network blocked", async (t) => {
   const lib = makeLibrary();
   t.after(lib.cleanup);
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: ["--import", NO_NETWORK, BIN, "--dir", lib.root],
+    args: ["--import", NO_NETWORK_URL, BIN, "--dir", lib.root],
     stderr: "pipe",
   });
   let stderr = "";

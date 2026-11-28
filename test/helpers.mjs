@@ -1,13 +1,16 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const PKG = path.resolve(here, "..");
 export const BIN = path.join(PKG, "bin", "threadkeep-mcp.js");
 export const FIXTURE = path.join(here, "fixtures", "memory");
 export const NO_NETWORK = path.join(here, "no-network.mjs");
+// What node --import takes: a file:// URL. A raw Windows path ("D:\\...") is read as a URL
+// with the scheme "d:" and fails with ERR_UNSUPPORTED_ESM_URL_SCHEME (task 2020).
+export const NO_NETWORK_URL = pathToFileURL(NO_NETWORK).href;
 
 // Copies the fixture to a temp parent folder and adds what git cannot carry
 // on every OS: a symlink to a file outside, a symlinked folder that escapes,

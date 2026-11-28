@@ -4,13 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { BIN, NO_NETWORK, IDS, NEWEST_FIRST, makeLibrary, readIndex, saveIndex, writeChat } from "./helpers.mjs";
+import { BIN, NO_NETWORK_URL, IDS, NEWEST_FIRST, makeLibrary, readIndex, saveIndex, writeChat } from "./helpers.mjs";
 
 // Starts the real server (bin) through the SDK stdio client with the network blocked.
 async function start(t, lib) {
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: ["--import", NO_NETWORK, BIN, "--dir", lib.root],
+    args: ["--import", NO_NETWORK_URL, BIN, "--dir", lib.root],
     stderr: "pipe",
   });
   const log = { text: "" };

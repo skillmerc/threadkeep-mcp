@@ -16,6 +16,16 @@ export class PathRefused extends Error {
 // Index paths are always relative and "/"-separated (MEMORY-SPEC 2.2), so a
 // backslash, a drive letter, a leading slash, an empty, "." or ".." segment,
 // or a NUL byte is refused on every OS.
+// Windows names that point somewhere else are refused on every OS too (task 2020).
+// The spec's file names never hold them (MEMORY-SPEC 2.2: zip-export safeStem drops
+// control and reserved characters, device names and trailing dots or spaces):
+//   ":"                another drive ("D:x.md") or an alternate data stream ("a.md:b.md")
+//   < > " | ? * and control characters, which Windows does not allow in a name
+//   a trailing dot or space, which Windows drops ("claude./a.md" opens "claude/a.md")
+//   an 8.3 short name ("MEMORY~1"), an alias whose long name no check has seen
+//   a device name (CON, PRN, AUX, NUL, COM1-9, LPT1-9), with or without an extension
+const WIN_DEVICE = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]|conin\$|conout\$)\s*(\..*)?$/i;
+const WIN_SHORT = /^([^\s.]*~[0-9]+)(\.[^\s.]{0,3})?$/;
 export function checkRelativeShape(file) {
   if (typeof file !== "string" || file.length === 0) throw new PathRefused("not a path", file);
   if (file.length > 1024) throw new PathRefused("path too long", file.slice(0, 64));
@@ -23,9 +33,15 @@ export function checkRelativeShape(file) {
   if (file.includes("\\")) throw new PathRefused("backslash in path", file);
   if (/^[A-Za-z]:/.test(file)) throw new PathRefused("drive letter path", file);
   if (path.posix.isAbsolute(file) || path.win32.isAbsolute(file)) throw new PathRefused("absolute path", file);
+  if (file.includes(":")) throw new PathRefused("colon in path (drive or data stream)", file);
+  if (/[\u0001-\u001f<>"|?*]/.test(file)) throw new PathRefused("character not allowed in a Windows name", file);
   const segments = file.split("/");
   for (const s of segments) {
     if (s === "" || s === "." || s === "..") throw new PathRefused("bad path segment", file);
+    if (/[. ]$/.test(s)) throw new PathRefused("trailing dot or space in path", file);
+    const short = WIN_SHORT.exec(s);
+    if (short && short[1].length <= 8) throw new PathRefused("8.3 short name in path", file);
+    if (WIN_DEVICE.test(s)) throw new PathRefused("Windows device name in path", file);
   }
   return segments;
 }

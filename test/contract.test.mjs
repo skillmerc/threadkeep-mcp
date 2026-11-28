@@ -19,7 +19,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { BIN, NO_NETWORK, PKG } from "./helpers.mjs";
+import { BIN, NO_NETWORK_URL, PKG } from "./helpers.mjs";
 import { FsDirHandle } from "./fs-handle.mjs";
 
 const EXT = path.resolve(PKG, "..", "threadkeep");
@@ -51,7 +51,7 @@ function bodyOf(text) {
 }
 
 async function start(t, root) {
-  const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", NO_NETWORK, BIN, "--dir", root], stderr: "pipe" });
+  const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", NO_NETWORK_URL, BIN, "--dir", root], stderr: "pipe" });
   const log = { text: "" };
   transport.stderr.on("data", (d) => { log.text += d; });
   const client = new Client({ name: "threadkeep-mcp-contract", version: "0.0.0" });

@@ -1,0 +1,5 @@
+# Fixtures and chat files are LF only (MEMORY-SPEC 2.2). Without this, a Windows checkout
+# with core.autocrlf turns them into CR LF, which the format does not allow (task 2020).
+# The reader still accepts CR LF front matter from files written by other tools.
+* text=auto eol=lf
+*.png binary

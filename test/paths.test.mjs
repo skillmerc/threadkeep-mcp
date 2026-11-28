@@ -14,6 +14,58 @@ test("shape check refuses escapes before touching the disk", () => {
   assert.deepEqual(checkRelativeShape("..notes.md"), ["..notes.md"]);
 });
 
+test("Windows names that alias or escape are refused on every OS (task 2020)", () => {
+  const cases = {
+    "D:/x.md": "drive letter path", "d:x.md": "drive letter path", "Z:\\memory\\x.md": "backslash in path",
+    "//server/share/x.md": "absolute path", "\\\\server\\share\\x.md": "backslash in path",
+    "//?/C:/x.md": "absolute path", "\\\\?\\C:\\x.md": "backslash in path", "//./NUL": "absolute path",
+    "claude/a.md:hidden.md": "colon in path (drive or data stream)", "claude/a.md::$DATA": "colon in path (drive or data stream)",
+    "claude:hidden.md": "colon in path (drive or data stream)",
+    "claude./a.md": "trailing dot or space in path", "claude /a.md": "trailing dot or space in path",
+    "claude/a.md.": "trailing dot or space in path", "claude/a.md ": "trailing dot or space in path",
+    "claude/a.md...": "trailing dot or space in path", ".../a.md": "trailing dot or space in path", "claude/.. /a.md": "trailing dot or space in path",
+    "MEMORY~1/a.md": "8.3 short name in path", "claude/REFACT~1.MD": "8.3 short name in path", "claude/2026-1~1.md": "8.3 short name in path",
+    "claude/NUL.md": "Windows device name in path", "con/a.md": "Windows device name in path", "claude/COM1.md": "Windows device name in path",
+    "claude/lpt9.md": "Windows device name in path", "claude/aux .md": "Windows device name in path", "claude/CONIN$.md": "Windows device name in path",
+    "claude/a<b.md": "character not allowed in a Windows name", "claude/a?.md": "character not allowed in a Windows name",
+    "claude/*.md": "character not allowed in a Windows name", "claude/a\u0007.md": "character not allowed in a Windows name",
+  };
+  for (const [f, reason] of Object.entries(cases)) {
+    assert.throws(() => checkRelativeShape(f), (e) => e instanceof PathRefused && e.reason === reason, f);
+  }
+  // Real chat names in the spec format still pass, including a tilde that is not an 8.3 name.
+  for (const f of ["claude/2026-11-19 Refactor the sync planner c516a772.md", "chatgpt/2026-11-21 v~1 plan 1a2b3c4d.md",
+    "notebook/2026-11-21 Console notes 1a2b3c4d.md", "deepseek/2026-11-18 数据库索引设计 887af9b4.md", "gemini/my own notes.md"]) {
+    assert.ok(checkRelativeShape(f), f);
+  }
+});
+
+test("Windows hostile names are refused before the disk, even where Windows would open the real file", async (t) => {
+  const lib = makeLibrary();
+  t.after(lib.cleanup);
+  const root = fs.realpathSync.native(lib.root);
+  const name = "2026-11-19 Refactor the sync planner c516a772.md";
+  if (process.platform === "win32") {
+    // An alternate data stream on the real file, and what Windows maps the aliases to, are really there.
+    fs.writeFileSync(path.join(root, "claude", name) + ":hidden.md", "ADS_MARKER\n");
+  }
+  for (const f of [`claude/${name}:hidden.md`, `claude./${name}`, `claude /${name}`, `claude/${name}.`, `claude/${name} `,
+    "CLAUDE~1/" + name, "claude/2026-1~1.MD", "claude/NUL.md", "//?/" + root.replace(/\\/g, "/") + "/claude/" + name]) {
+    await assert.rejects(resolveInside(root, f), (e) => e instanceof PathRefused && e.reason !== "file not found", f);
+  }
+  assert.ok((await resolveInside(root, `claude/${name}`)).size > 0);
+});
+
+test("isInside on Windows: another drive and a UNC share are outside, drive letter case is the same folder", { skip: process.platform !== "win32" }, () => {
+  const root = "C:\\Users\\runneradmin\\memory";
+  assert.equal(isInside(root, "C:\\Users\\runneradmin\\memory\\claude\\a.md"), true);
+  assert.equal(isInside(root, "c:\\users\\RUNNERADMIN\\memory\\claude\\a.md"), true);
+  assert.equal(isInside(root, "D:\\Users\\runneradmin\\memory\\claude\\a.md"), false);
+  assert.equal(isInside(root, "\\\\server\\share\\memory\\claude\\a.md"), false);
+  assert.equal(isInside(root, "\\\\?\\C:\\Users\\runneradmin\\memory\\claude\\a.md"), false);
+  assert.equal(isInside(root, "C:\\Users\\runneradmin\\memory-old\\a.md"), false);
+});
+
 test("isInside uses path.relative, so a sibling with the same prefix is outside", () => {
   const root = path.resolve("/tmp/x/memory");
   assert.equal(isInside(root, path.join(root, "a.md")), true);
@@ -26,7 +78,7 @@ test("isInside uses path.relative, so a sibling with the same prefix is outside"
 test("resolveInside follows symlinks and refuses what lands outside", async (t) => {
   const lib = makeLibrary();
   t.after(lib.cleanup);
-  const root = fs.realpathSync(lib.root);
+  const root = fs.realpathSync.native(lib.root); // same as the server (fs.promises.realpath); the JS realpathSync keeps 8.3 short names on Windows
   const ok = await resolveInside(root, "claude/2026-11-19 Refactor the sync planner c516a772.md");
   assert.ok(ok.size > 0);
   const reasons = {};

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { BIN, NO_NETWORK, makeLibrary } from "./helpers.mjs";
+import { pathToFileURL } from "node:url";
+import { BIN, NO_NETWORK_URL, makeLibrary } from "./helpers.mjs";
 
 // Raw JSON-RPC over the child's pipes, no SDK client in between, so every
 // byte the server writes to stdout is checked. A preload also fires a stray
@@ -21,7 +22,7 @@ test("stdout carries only JSON-RPC, even with refused entries and a stray consol
     "const tick = () => (console.log !== orig || Date.now() - t0 > 3000 ? fire() : setTimeout(tick, 5));",
     "setTimeout(tick, 0);",
   ].join("\n") + "\n");
-  const child = spawn(process.execPath, ["--import", NO_NETWORK, "--import", noisy, BIN, "--dir", lib.root], {
+  const child = spawn(process.execPath, ["--import", NO_NETWORK_URL, "--import", pathToFileURL(noisy).href, BIN, "--dir", lib.root], {
     stdio: ["pipe", "pipe", "pipe"],
   });
   t.after(() => child.kill());
