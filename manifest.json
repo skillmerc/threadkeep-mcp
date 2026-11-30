@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "threadkeep-mcp",
   "display_name": "Threadkeep Memory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Search and read the chats you saved with the Threadkeep browser extension, from Claude Desktop. Read-only, stays on your computer.",
-  "long_description": "Threadkeep saves your ChatGPT, Claude, Gemini and DeepSeek chats as Markdown files in a folder you choose. This extension lets Claude search that folder and quote what you discussed before.\n\n- Three read-only tools: search_chats, get_chat and list_chats.\n- Reads only the chats listed in the folder's `.threadkeep/index.json`, and refuses to start on any other folder.\n- Never writes a file and opens no network connection. Your chats stay on your computer.\n\nMade by SKILLMERC.",
+  "long_description": "Threadkeep saves your ChatGPT, Claude, Gemini and DeepSeek chats as Markdown files in a folder you choose. This extension lets Claude search that folder and quote what you discussed before.\n\n- Six read-only tools: search_chats, get_chat and list_chats for chats, and list_projects, get_project and get_note for Threadkeep projects (brief, chats and your own notes).\n- Reads only the chats, briefs and notes listed in the folder's `.threadkeep/index.json`, and refuses to start on any other folder.\n- Never writes a file and opens no network connection. Your chats stay on your computer.\n\nMade by SKILLMERC.",
   "author": {
     "name": "SKILLMERC",
     "url": "https://skillmerc.com"
@@ -37,15 +37,43 @@
     {
       "name": "list_chats",
       "description": "Lists your saved chats newest first, filtered by site, folder, tag or date, one page at a time."
+    },
+    {
+      "name": "list_projects",
+      "description": "Lists your Threadkeep projects newest first, with their chat counts, brief length and AI sites."
+    },
+    {
+      "name": "get_project",
+      "description": "Reads one project: its brief (goal, decisions, open points), the list of its chats and the list of its notes."
+    },
+    {
+      "name": "get_note",
+      "description": "Reads one of your own note files (.md or .txt) listed in a project's notes folder."
     }
   ],
   "tools_generated": false,
   "prompts_generated": false,
-  "keywords": ["threadkeep", "chat history", "memory", "chatgpt", "claude", "gemini", "deepseek", "markdown", "search"],
+  "keywords": [
+    "threadkeep",
+    "chat history",
+    "memory",
+    "chatgpt",
+    "claude",
+    "gemini",
+    "deepseek",
+    "markdown",
+    "search"
+  ],
   "license": "MIT",
-  "privacy_policies": ["https://skillmerc.com/privacy/threadkeep/"],
+  "privacy_policies": [
+    "https://skillmerc.com/privacy/threadkeep/"
+  ],
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
     "runtimes": {
       "node": ">=20.0.0"
     }

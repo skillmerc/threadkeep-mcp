@@ -69,7 +69,7 @@ export function saveIndex(root, index) {
 
 // Site id (front matter, index.json, the site filter) to disk folder, as in the
 // extension's src/memory/format.js SITE_DIRS: only notebooklm differs.
-export const SITE_DIRS = { chatgpt: "chatgpt", claude: "claude", gemini: "gemini", deepseek: "deepseek", notebooklm: "notebook", grok: "grok" };
+export const SITE_DIRS = { chatgpt: "chatgpt", claude: "claude", gemini: "gemini", deepseek: "deepseek", notebooklm: "notebook", grok: "grok", perplexity: "perplexity", copilot: "copilot", mistral: "mistral" };
 
 // Writes one chat file in the MEMORY-SPEC 2.2 format and returns its index entry.
 export function writeChat(root, { site = "chatgpt", id, title, created = "2026-11-25T10:00:00Z", updated = created, folder = "", tags = [], body }) {

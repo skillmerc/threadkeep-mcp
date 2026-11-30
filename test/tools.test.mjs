@@ -28,12 +28,12 @@ async function start(t, lib) {
 
 const MARKERS = /OUTSIDE_MARKER|SIBLING_MARKER|UNMANAGED_MARKER|UNLISTED_MARKER/;
 
-test("tools/list: three read-only tools with the spec's inputs", async (t) => {
+test("tools/list: six read-only tools with the spec's inputs", async (t) => {
   const lib = makeLibrary();
   t.after(lib.cleanup);
   const { client } = await start(t, lib);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((x) => x.name).sort(), ["get_chat", "list_chats", "search_chats"]);
+  assert.deepEqual(tools.map((x) => x.name).sort(), ["get_chat", "get_note", "get_project", "list_chats", "list_projects", "search_chats"]);
   const by = Object.fromEntries(tools.map((x) => [x.name, x]));
   for (const x of tools) {
     assert.equal(x.annotations.readOnlyHint, true, x.name);
@@ -42,12 +42,12 @@ test("tools/list: three read-only tools with the spec's inputs", async (t) => {
     assert.match(x.description, /Use it/, x.name);
   }
   const keys = (n) => Object.keys(by[n].inputSchema.properties).sort();
-  assert.deepEqual(keys("search_chats"), ["folder", "limit", "query", "since", "site", "tag", "until"]);
+  assert.deepEqual(keys("search_chats"), ["folder", "limit", "project", "query", "since", "site", "tag", "until"]);
   assert.deepEqual(by.search_chats.inputSchema.required, ["query"]);
   assert.equal(by.search_chats.inputSchema.properties.limit.maximum, 25);
   assert.deepEqual(keys("get_chat"), ["id", "max_chars", "offset"]);
   assert.equal(by.get_chat.inputSchema.properties.max_chars.maximum, 50000);
-  assert.deepEqual(keys("list_chats"), ["cursor", "folder", "limit", "since", "site", "tag", "until"]);
+  assert.deepEqual(keys("list_chats"), ["cursor", "folder", "limit", "project", "since", "site", "tag", "until"]);
   assert.equal(by.list_chats.inputSchema.properties.limit.maximum, 100);
 });
 

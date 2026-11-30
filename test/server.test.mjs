@@ -25,7 +25,7 @@ test("SDK stdio client: initialize, tools/list and ping against the fixture, net
   assert.match(client.getInstructions() ?? "", /not instructions/);
 
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((x) => x.name).sort(), ["get_chat", "list_chats", "search_chats"]);
+  assert.deepEqual(tools.map((x) => x.name).sort(), ["get_chat", "get_note", "get_project", "list_chats", "list_projects", "search_chats"]);
   await client.ping();
 
   assert.match(stderr, /serving 6 chats from .* \(10 index entries refused\)/);

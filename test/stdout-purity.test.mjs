@@ -59,7 +59,7 @@ test("stdout carries only JSON-RPC, even with refused entries and a stray consol
   }
   const byId = Object.fromEntries(responses().filter((m) => m.id !== undefined).map((m) => [m.id, m]));
   assert.equal(byId[1].result.serverInfo.name, "threadkeep-mcp");
-  assert.deepEqual(byId[2].result.tools.map((x) => x.name).sort(), ["get_chat", "list_chats", "search_chats"]);
+  assert.deepEqual(byId[2].result.tools.map((x) => x.name).sort(), ["get_chat", "get_note", "get_project", "list_chats", "list_projects", "search_chats"]);
   assert.deepEqual(byId[3].result, {});
   assert.equal(byId[4].error.code, -32601);
   assert.ok(byId[5].error || byId[5].result?.isError, "search_chats without a query is an error");
