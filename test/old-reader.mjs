@@ -3,19 +3,22 @@
 //
 // 1. Builds a 3.0 folder in a temp dir with the real extension sync code (src/memory/sync.js planSync and
 //    applySync, with a projects list) over the fs-backed handle in test/fs-handle.mjs: chats in two
-//    projects (<Project>/chats/), chats in no project (<site dir>/), Brief.md files, a notes/ file and
-//    non-ASCII titles and project names.
-// 2. Runs the PUBLISHED server from npm (npx -y threadkeep-mcp@0.1) over stdio and speaks MCP JSON-RPC:
+//    projects (<Project>/chats/), chats in folders inside those projects (<Project>/chats/<Folder>/,
+//    Threadkeep 3.0.1, plans/threadkeep-3/NESTING-3.0.md), chats in no project (<site dir>/), Brief.md
+//    files, a notes/ file and non-ASCII titles and project and folder names.
+// 2. Runs the PUBLISHED servers from npm (npx -y threadkeep-mcp@0.1.0, then @0.2.0) over stdio and speaks MCP JSON-RPC:
 //    initialize, tools/list, list_chats page by page, get_chat for every id (every part), search_chats
 //    for one known word. Every chat in index.json must be listed and readable, and the server must not
 //    fail or exit on the added index keys.
-// 3. Runs the same calls against the local 0.2.0 server in this folder, plus list_projects, get_project
-//    (by id and by name), get_note and list_chats with a project filter.
+//    The published 0.2.0 and the local server also get list_projects, get_project (by id and by name;
+//    a project's chats must include the chats in its folders), get_note and list_chats with a project filter.
+// 3. Runs the same calls against the local server in this folder.
 //
 // Usage: node test/old-reader.mjs              (needs network for npx the first time)
 //        OLD_READER_SKIP_NPM=1 node test/old-reader.mjs   (local server only)
+//        OLD_READER_SPECS="threadkeep-mcp@0.1.0,threadkeep-mcp@0.2.0" (the default) picks the published versions
 // Exits 1 on any failure and prints a short summary either way.
-// HQ only: it imports the extension's src/memory/sync.js from ../../threadkeep, which the public repo does not
+// Internal only: it imports the extension's src/memory/sync.js from ../../threadkeep, which the public repo does not
 // have, so there it stops with ERR_MODULE_NOT_FOUND. npm test does not run it (it runs only test/*.test.mjs).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -27,7 +30,7 @@ import * as S from "../../threadkeep/src/memory/sync.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(here, "..");
-const OLD_SPEC = process.env.OLD_READER_SPEC || "threadkeep-mcp@0.1";
+const OLD_SPECS = (process.env.OLD_READER_SPECS || process.env.OLD_READER_SPEC || "threadkeep-mcp@0.1.0,threadkeep-mcp@0.2.0").split(",").map((x) => x.trim()).filter(Boolean);
 const REQ_TIMEOUT = 60_000;
 
 const failures = [];
@@ -38,10 +41,11 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); return ok; };
 const NOW = Date.parse("2026-11-29T10:00:00Z");
 const H = 3_600_000;
 const folders = [
-  { id: "f1", name: "Clients", parentId: null, createdAt: NOW - 90 * H },
-  { id: "f2", name: "Acme", parentId: "f1", createdAt: NOW - 89 * H },
-  { id: "f3", name: "Café Recherche 研究", parentId: null, createdAt: NOW - 80 * H },
+  { id: "f1", name: "Clients", kind: "project", parentId: null, createdAt: NOW - 90 * H },
+  { id: "f2", name: "Acme", kind: "folder", parentId: "f1", createdAt: NOW - 89 * H },
+  { id: "f3", name: "Café Recherche 研究", kind: "project", parentId: null, createdAt: NOW - 80 * H },
   { id: "f4", name: "Loose ends", parentId: null, createdAt: NOW - 70 * H },
+  { id: "f5", name: "Sources été", kind: "folder", parentId: "f3", createdAt: NOW - 60 * H },
 ];
 const projects = [
   { id: "f1", name: "Clients", brief: { goal: "Win the Acme work.", decided: "- Price at 20 a seat", open: "- Logo?" }, briefUpdatedAt: NOW - 2 * H },
@@ -60,13 +64,14 @@ const TITLES = [
   ["Résumé des entretiens: 東京 と 大阪", "f1"],
   ["Contract wording, second pass", "f1"],
   ["Quellen für die Studie über Bäume", "f3"],
-  ["Литература и источники", "f3"],
+  ["Литература и источники", "f5"],
   ["Weekend trip ideas 🚀", null],
   ["Fix the CSV export", null],
   ["Ünïcödé only title ñ", "f4"],
   ["Tax questions for March", null],
   ["Reading list", null],
   ["Plan: Q1   roadmap \"quoted\"", "f1"],
+  ["Bibliographie annotée", "f5"],
 ];
 const chats = TITLES.map(([title, folderId], i) => {
   const [site, base] = SITES[i % SITES.length];
@@ -127,21 +132,29 @@ check(index.minor === 1, `index.json minor is ${index.minor}, want 1`);
 check(Array.isArray(index.projects) && index.projects.length === 2, "index.json should list 2 projects");
 check(index.chats.length === chats.length, `index.json lists ${index.chats.length} chats, want ${chats.length}`);
 const inProjects = index.chats.filter((c) => c.project);
-check(inProjects.length > 0 && inProjects.every((c) => /^[^/]+\/chats\/[^/]+\.md$/.test(c.file)), "project chats should live in <Project>/chats/");
+check(inProjects.length > 0 && inProjects.every((c) => /^[^/]+\/chats\/([^/]+\/)?[^/]+\.md$/.test(c.file)), "project chats should live in <Project>/chats/ or <Project>/chats/<Folder>/");
+const nested = index.chats.filter((c) => c.subfolder);
+check(nested.length === 3, `index.json lists ${nested.length} chats in folders inside projects, want 3`);
+check(nested.every((c) => c.project && /^[^/]+\/chats\/[^/]+\/[^/]+\.md$/.test(c.file) && c.file.split("/")[2] === c.subfolder && fs.existsSync(path.join(dir, c.file))), "nested chats should live in <Project>/chats/<Folder>/");
+check(index.projects.every((p) => Array.isArray(p.folders)) && index.projects.reduce((n, p) => n + p.folders.length, 0) === 2, "index.json projects should list 2 folders");
 check(index.chats.some((c) => !c.project && /^[a-z0-9-]+\/[^/]+\.md$/.test(c.file)), "some chats should stay in their site dir");
 for (const p of index.projects) check(fs.existsSync(path.join(dir, p.dir, "Brief.md")), `missing ${p.dir}/Brief.md`);
 const clientsP = index.projects.find((p) => p.id === "f1");
 check(clientsP?.notes?.length === 2, `Clients notes listed: ${clientsP?.notes?.length}, want 2`);
 const nonAscii = index.chats.filter((c) => /[^\x00-\x7f]/.test(c.file)).length;
 check(nonAscii > 0, "some chat file names should be non-ASCII");
-notes.push(`folder: ${index.chats.length} chats (${inProjects.length} in ${index.projects.length} projects, ${nonAscii} non-ASCII file names), ${clientsP?.notes?.length ?? 0} notes`);
+notes.push(`folder: ${index.chats.length} chats (${inProjects.length} in ${index.projects.length} projects, ${nested.length} of them in folders inside projects, ${nonAscii} non-ASCII file names), ${clientsP?.notes?.length ?? 0} notes`);
+for (const c of nested) notes.push(`  nested: ${c.file}`);
+const nestedIds = new Set(nested.map((c) => c.id));
 const ids = index.chats.map((c) => c.id);
 const keyOfId = new Map(index.chats.map((c) => [c.id, c.key ?? c.id]));
 const titleOf = new Map(chats.map((c) => [c.key, c.title]));
 
 // ---------- a minimal MCP stdio client ----------
 function startServer(cmd, args, label) {
-  const child = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, npm_config_yes: "true", npm_config_update_notifier: "false" } });
+  // cwd outside this package: inside it, npx takes the local package of the same name and version
+  // (threadkeep-mcp 0.2.0) for the one asked and finds no installed bin ("command not found", 127)
+  const child = spawn(cmd, args, { cwd: tmp, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, npm_config_yes: "true", npm_config_update_notifier: "false" } });
   let buf = "";
   let stderr = "";
   const waiting = new Map();
@@ -190,6 +203,7 @@ async function callTool(srv, label, name, args) {
 }
 const asJson = (label, name, text) => { try { return JSON.parse(text); } catch { throw new Error(`${label}: ${name} answer is not JSON: ${String(text).slice(0, 200)}`); } };
 
+const nestedSeen = new Set();
 async function readerChecks(srv, label, { projectsToo }) {
   const init = await srv.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "old-reader-check", version: "1.0.0" } });
   if (init.error) throw new Error(`${label}: initialize failed: ${init.error.message}`);
@@ -254,11 +268,17 @@ async function readerChecks(srv, label, { projectsToo }) {
       const want = index.chats.filter((c) => c.project === p.id).map((c) => c.id).sort();
       const lpItem = plist.find((x) => x.id === p.id);
       check(lpItem && lpItem.name === p.name && lpItem.chats === want.length, `${label}: list_projects entry for ${p.id} is ${JSON.stringify(lpItem)}`);
+      const wantNested = want.filter((id) => nestedIds.has(id));
+      check(wantNested.length > 0, `${label}: project ${p.id} should have chats in a folder in this fixture`);
       for (const by of [p.id, p.name.toLowerCase()]) {
         const [gh, gb = ""] = await callTool(srv, label, "get_project", { id_or_name: by });
         const gj = asJson(label, "get_project", gh);
         check(gj.id === p.id, `${label}: get_project ${JSON.stringify(by)} gave ${gj.id}`);
-        check(JSON.stringify((gj.chats || []).map((c) => c.id).sort()) === JSON.stringify(want), `${label}: get_project ${p.id} chat list differs`);
+        const got = (gj.chats || []).map((c) => c.id).sort();
+        check(JSON.stringify(got) === JSON.stringify(want), `${label}: get_project ${JSON.stringify(by)} chat list differs: got ${got.length}, want ${want.length}`);
+        const lost = wantNested.filter((id) => !got.includes(id));
+        check(!lost.length, `${label}: get_project ${JSON.stringify(by)} does not list the chats in its folders: ${lost.join(", ")}`);
+        nestedSeen.add(`${label}:${p.id}`);
         check(gb.includes(projects.find((x) => x.id === p.id).brief.goal), `${label}: get_project ${p.id} brief lacks the goal`);
         check((gj.notes || []).length === (p.notes || []).length, `${label}: get_project ${p.id} notes ${gj.notes?.length}, want ${p.notes?.length}`);
       }
@@ -270,10 +290,11 @@ async function readerChecks(srv, label, { projectsToo }) {
         check(nb.length > 0, `${label}: get_note ${n.file} was empty`);
       }
     }
-    projectLine = `, ${plist.length} projects with briefs, chats and notes`;
+    projectLine = `, ${plist.length} projects with briefs, chats (folder chats included) and notes`;
   }
   check(!srv.exited, `${label}: server ${srv.exited} during the checks`);
-  return `${label} (server ${version}): ${listed.length}/${ids.length} listed in ${pages} pages, ${read}/${ids.length} read in ${parts} parts, search ok${projectLine}`;
+  const nestedRead = [...nestedIds].filter((id) => listed.includes(id)).length;
+  return `${label} (server ${version}): ${listed.length}/${ids.length} listed in ${pages} pages, ${read}/${ids.length} read in ${parts} parts (${nestedRead}/${nestedIds.size} nested listed), search ok${projectLine}`;
 }
 
 async function runOne(cmd, args, label, opts) {
@@ -289,11 +310,12 @@ async function runOne(cmd, args, label, opts) {
   }
 }
 
-// ---------- 2. the published 0.1.x ----------
-if (process.env.OLD_READER_SKIP_NPM === "1") notes.push("published 0.1.x: skipped (OLD_READER_SKIP_NPM=1)");
+// ---------- 2. the published versions ----------
+if (process.env.OLD_READER_SKIP_NPM === "1") notes.push("published: skipped (OLD_READER_SKIP_NPM=1)");
 else {
   const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-  await runOne(npx, ["-y", OLD_SPEC, "--dir", dir], `published ${OLD_SPEC}`, { projectsToo: false });
+  // 0.1.x has no project tools; 0.2.0 and later have them
+  for (const spec of OLD_SPECS) await runOne(npx, ["-y", spec, "--dir", dir], `published ${spec}`, { projectsToo: !/@0\.1(\.|$)/.test(spec) });
 }
 
 // ---------- 3. the local 0.2.0 ----------
