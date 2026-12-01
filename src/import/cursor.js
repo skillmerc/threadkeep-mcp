@@ -69,9 +69,22 @@ export function userText(raw) {
 // checking which folders exist (stat only, nothing is opened or read). The
 // slug is the folder path with "/" (and sometimes "." or " ") turned into "-",
 // so it is ambiguous; when no existing folder matches, the cwd stays empty.
+// On Windows the slug starts with the drive letter ("c-Users-kim-code" or
+// "C--Users-kim-code" for C:\Users\kim\code); a slug without one stays empty.
+// Paths are built with the separator given, so the walk is the same on every
+// computer and tests can run either layout anywhere.
 export async function cwdFromSlug(slug, { stat = fs.stat, sep = path.sep, budget = 400 } = {}) {
-  if (sep !== "/" || !/^[A-Za-z0-9._ -]{1,512}$/.test(slug)) return "";
-  const parts = slug.split("-").filter((p, i) => p !== "" || i > 0);
+  if ((sep !== "/" && sep !== "\\") || typeof slug !== "string" || !/^[A-Za-z0-9._ -]{1,512}$/.test(slug)) return "";
+  const P = sep === "/" ? path.posix : path.win32;
+  let start = "/";
+  let rest = slug;
+  if (sep === "\\") {
+    const drive = /^([A-Za-z])-+(?=[^-])/.exec(slug);
+    if (!drive) return "";
+    start = drive[1].toUpperCase() + ":\\";
+    rest = slug.slice(drive[0].length);
+  }
+  const parts = rest.split("-").filter((part, i) => part !== "" || i > 0);
   let left = budget;
   const isDir = async (p) => {
     if (left-- <= 0) return false;
@@ -88,7 +101,7 @@ export async function cwdFromSlug(slug, { stat = fs.stat, sep = path.sep, budget
       for (const joiner of j - i === 1 ? [""] : ["-", ".", " ", "_"]) {
         const name = seg.join(joiner);
         if (!name || name === "." || name === "..") continue;
-        const next = path.join(dir, name);
+        const next = P.join(dir, name);
         if (await isDir(next)) {
           const found = await walk(next, j);
           if (found) return found;
@@ -98,7 +111,7 @@ export async function cwdFromSlug(slug, { stat = fs.stat, sep = path.sep, budget
     }
     return "";
   }
-  return walk("/", 0);
+  return walk(start, 0);
 }
 
 async function listTranscripts(root) {

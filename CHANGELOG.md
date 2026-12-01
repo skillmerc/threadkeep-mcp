@@ -10,6 +10,7 @@ New: `threadkeep-mcp import <tool>` copies the coding sessions that Claude Code,
 - Keeps your messages and the text of the answers, code blocks included. Leaves out tool calls and their output, file contents, reasoning and the turns a tool adds by itself.
 - Removes the secrets it recognises (API keys, tokens, private keys, auth headers, `.env` values, passwords in links) before anything is written, and says how many of each kind.
 - Options: `--dir`, `--out`, `--project`, `--folder` / `--no-folder`, `--repo`, `--since` (default 7 days), `--session`, `--file` (Cursor), `--tool-notes`, `--dry-run` (writes nothing, prints counts). Exit codes: 0 done, 2 nothing found, 3 bad arguments, 4 format changed, 5 cannot write.
+- Works the same on Windows, macOS and Linux: paths are shown with your computer's own separator, and on Windows a Cursor project folder is found from a folder name that starts with the drive letter.
 - Makes no network call, never reads sign-in or settings files (`.credentials.json`, `auth.json`, `config.toml` and the like), and never changes the tools' own files.
 
 Unchanged: the MCP server and its six tools. The server never loads the import code, stays read-only and makes no network call.

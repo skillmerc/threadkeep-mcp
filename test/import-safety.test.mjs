@@ -193,9 +193,12 @@ test("a reader run opens nothing outside the allowed rules", async (t) => {
         lines: (f, o) => (log.push(f), readSourceLines(root, f, o)),
         check: (f, o) => (log.push(f), checkSource(root, f, o)),
       });
-      const realRoot = fs.realpathSync(root);
+      // Native real paths on both sides, like the readers (fs.promises.realpath): the JS
+      // realpathSync keeps 8.3 short names (RUNNER~1) on Windows, so mixing the two
+      // made an inside path look outside.
+      const realRoot = fs.realpathSync.native(root);
       for (const p of opened.slice(before)) {
-        assert.ok(isInsideDir(realRoot, fs.realpathSync(p)), `${reader.id} opened a file outside its folder`);
+        assert.ok(isInsideDir(realRoot, fs.realpathSync.native(p)), `${reader.id} opened a file outside its folder: ${p}`);
         assert.equal(isDeniedPath(p), false, `${reader.id} opened ${path.basename(p)}`);
         assert.doesNotMatch(p, /subagents|memory|history\.jsonl|outside/, reader.id);
       }

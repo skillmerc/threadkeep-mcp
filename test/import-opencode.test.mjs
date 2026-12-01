@@ -171,7 +171,8 @@ test("read-only: only the four tables are queried, auth.json is never opened, th
   };
   const { ctx: c, log } = ctx(root, new Date(0), { openDb });
   await opencode.scan(c);
-  assert.equal(opened, fs.realpathSync(file));
+  // The reader opens the native real path (fs.promises.realpath); the JS realpathSync keeps 8.3 short names on Windows.
+  assert.equal(opened, fs.realpathSync.native(file));
   assert.deepEqual(log, [["check", "opencode.db"]]);
   assert.ok(sql.length >= 5);
   const allowed = new Set([...Object.keys(LAYOUT), ...Object.keys(NEWER)]);

@@ -118,7 +118,7 @@ npx threadkeep-mcp import <tool> --dir <Threadkeep folder> [--project "<name>"]
 - Reads only two kinds of file. The agent transcripts Cursor itself hands to hooks: `~/.cursor/projects/<folder>/agent-transcripts/<id>/<id>.jsonl`. And a chat you saved with Cursor's own Export Chat, given with `--file <chat.md>` (it is read whatever its date or folder).
 - Never opened: Cursor's internal chat database (`state.vscdb`), `mcp.json`, `cli-config.json`, or anything else under `~/.cursor`.
 - Keeps: what you typed (the query only, not the time stamp or files Cursor attaches) and the text of the answers. Leaves out: tool calls and their inputs.
-- The project folder comes from the transcript's folder name, matched against folders that exist on this computer; when none matches, use `--repo all`.
+- The project folder comes from the transcript's folder name, matched against folders that exist on this computer (on Windows the name must start with the drive letter, as in `c-Users-you-code-app`); when none matches, use `--repo all`.
 - A transcript or export in a layout this version does not know is not guessed at: it counts as unreadable, and the command says "Cursor changed its session format" (exit 4 when more than half could not be read).
 
 ### opencode

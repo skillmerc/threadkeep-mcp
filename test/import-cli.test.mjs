@@ -14,6 +14,9 @@ import { repoOf } from "../src/import/repo.js";
 import { READERS } from "../src/import/readers.js";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
+// The command shows paths with this computer's separator ("~\\Documents\\..." on Windows).
+const INBOX_SHOWN = ["~", "Documents", "Threadkeep", ".threadkeep", "inbox"].join(path.sep);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DAY = 86400000;
 
 function setup(t) {
@@ -99,7 +102,7 @@ test("writes one import file per session with messages, exact output lines", asy
     "  3 sessions found, 2 with messages, 1 empty (skipped)",
     "  2 sessions, 27 words kept (tool output and file contents left out)",
     "  2 secrets removed: 1 API key, 1 .env line",
-    "Wrote 2 files to ~/Documents/Threadkeep/.threadkeep/inbox",
+    `Wrote 2 files to ${INBOX_SHOWN}`,
     "Next: open the Threadkeep library and press Review and import.",
     "The redaction is careful but not perfect. Open a file before you share it with anyone.",
   ]);
@@ -130,7 +133,7 @@ test("dry run writes nothing and lists what it would write", async (t) => {
   assert.equal(fs.existsSync(env.inbox), false);
   assert.equal(r.lines[0], "Threadkeep import: Claude Code, repo pricing-site, last 7 days");
   assert.ok(r.lines.some((l) => l.includes(importFileName("claude-code:s2")) && l.includes('"Deploy notes"  2 messages, 7 words, 1 secret removed')));
-  assert.equal(r.lines.at(-1), "Dry run: nothing was written. Without --dry-run this writes 2 files to ~/Documents/Threadkeep/.threadkeep/inbox");
+  assert.equal(r.lines.at(-1), `Dry run: nothing was written. Without --dry-run this writes 2 files to ${INBOX_SHOWN}`);
 });
 
 test("folder options, tool notes, repo all, since and session filters", async (t) => {
@@ -236,7 +239,7 @@ test("cannot write: an inbox that points outside the Threadkeep folder", async (
   }
   const r = await run(env, ["claude-code"]);
   assert.equal(r.code, EXIT.CANNOT_WRITE);
-  assert.match(r.lines.at(-1), /^Could not write to ~\/Documents\/Threadkeep\/\.threadkeep\/inbox: the inbox folder points outside the Threadkeep folder\./);
+  assert.match(r.lines.at(-1), new RegExp(`^Could not write to ${escapeRe(INBOX_SHOWN)}: the inbox folder points outside the Threadkeep folder\\.`));
   assert.deepEqual(fs.readdirSync(outside), []);
 });
 

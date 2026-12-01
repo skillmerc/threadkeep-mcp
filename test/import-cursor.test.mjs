@@ -281,5 +281,17 @@ test("project folder from the slug: only folders that exist, stat only", async (
   assert.equal(await cwdFromSlug("Users-kim-code-my-app", { stat, sep: "/" }), "/Users/kim/code/my-app");
   assert.equal(await cwdFromSlug("Users-kim-site-io", { stat, sep: "/" }), "/Users/kim/site.io");
   assert.equal(await cwdFromSlug("Users-kim-gone", { stat, sep: "/" }), "");
+  assert.equal(await cwdFromSlug("-Users-kim-code-my-app", { stat, sep: "/" }), "/Users/kim/code/my-app");
+  // Windows layout: the slug starts with the drive letter; one without a drive stays empty.
   assert.equal(await cwdFromSlug("Users-kim-code-my-app", { stat, sep: "\\" }), "");
+  const winDirs = new Set(["C:\\Users", "C:\\Users\\kim", "C:\\Users\\kim\\code", "C:\\Users\\kim\\code\\my-app", "C:\\Users\\kim\\site.io"]);
+  const winStat = async (p) => {
+    if (!winDirs.has(p)) throw new Error("ENOENT");
+    return { isDirectory: () => true };
+  };
+  assert.equal(await cwdFromSlug("c-Users-kim-code-my-app", { stat: winStat, sep: "\\" }), "C:\\Users\\kim\\code\\my-app");
+  assert.equal(await cwdFromSlug("C--Users-kim-site-io", { stat: winStat, sep: "\\" }), "C:\\Users\\kim\\site.io");
+  assert.equal(await cwdFromSlug("d-Users-kim-code-my-app", { stat: winStat, sep: "\\" }), "");
+  assert.equal(await cwdFromSlug("c-Users-kim-gone", { stat: winStat, sep: "\\" }), "");
+  assert.equal(await cwdFromSlug("Users-kim-code-my-app", { stat, sep: ":" }), "");
 });
