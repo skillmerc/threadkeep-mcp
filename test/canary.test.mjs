@@ -88,7 +88,11 @@ test("versionsJob counts warnings and never asks Cursor", () => {
   assert.equal(out.warnings, 3); // claude-code moved, codex and opencode unknown
 });
 
-test("the inbox round trip agrees for every tool, and catches drift", async () => {
+// The extension source is not in the public repo: skip there, as the contract test does, but fail in HQ CI (CI set).
+const HAVE_EXT_INBOX = fs.existsSync(EXT_INBOX);
+const skipRoundTrip = !HAVE_EXT_INBOX && !process.env.CI && "extension source not next to this package";
+
+test("the inbox round trip agrees for every tool, and catches drift", { skip: skipRoundTrip }, async () => {
   const extension = await import(pathToFileURL(EXT_INBOX).href);
   assert.deepEqual(await roundTrip({ writer, extension }), []);
   assert.deepEqual(sampleSessions().map((s) => s.site).sort(), Object.keys(READERS).sort());

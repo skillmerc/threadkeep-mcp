@@ -49,7 +49,7 @@ Limits, unchanged by this release: a `thread_rolled_back` event inside one legac
 
 Repository: https://github.com/anomalyco/opencode (github.com/sst/opencode redirects there).
 
-Note on the old tag: at v1.1.51 the public source still stores sessions as JSON files under `storage/` (https://github.com/anomalyco/opencode/blob/v1.1.51/packages/opencode/src/storage/storage.ts, `Storage.write(["session", ...])` in https://github.com/anomalyco/opencode/blob/v1.1.51/packages/opencode/src/session/index.ts). The SQLite database the reader opens came later (the database on this Mac was written by 1.2.6). The reader does not read the JSON layout; that was true before this check too.
+Note on the old tag: at v1.1.51 the public source still stores sessions as JSON files under `storage/` (https://github.com/anomalyco/opencode/blob/v1.1.51/packages/opencode/src/storage/storage.ts, `Storage.write(["session", ...])` in https://github.com/anomalyco/opencode/blob/v1.1.51/packages/opencode/src/session/index.ts). The SQLite database the reader opens came later (the reader was checked against a database written by 1.2.6). The reader does not read the JSON layout; that was true before this check too.
 
 ### What stayed the same
 
@@ -78,4 +78,4 @@ None of this changes what the reader reads.
 - `test/import-codex.test.mjs`: five new tests built to the 0.172.0 shape (a reverted thread, a fork with its inherited turns, a subagent with copied context, a missing base file, an unknown `history_mode`, a compressed reverted rollout). The 0.133.0 and 0.4x fixtures are unchanged.
 - `test/import-opencode.test.mjs`: a database with the 1.19.6 tables and columns, new part fields and a session that only has `session_message` rows; the 1.1 layout still reads clean. The read-only test now allows the `session_message` count query and checks it reads nothing but `session_id`.
 - `ci/import-canary.mjs`: the tested-against versions are now Codex 0.172.0 and opencode 1.19.6, and each still appears in its reader's test file.
-- Real data on this Mac, counts only (old and new reader give the same numbers): Codex 55 files, 0 unreadable, 5 sessions, 69 messages, 50 copied-in sessions skipped; opencode 13 sessions, 0 unreadable, 1,478 messages, 11 sub-sessions skipped.
+- A run over real Codex and opencode session stores gave the same counts with the old and the new reader, with 0 unreadable sessions.

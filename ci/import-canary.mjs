@@ -1,5 +1,4 @@
-// Threadkeep import canary (IMPORT-SPEC-3.1 section 7 "format churn"). GitHub Actions only:
-// .github/workflows/threadkeep-import-canary.yml on main checks out threadkeep-3.1 and runs
+// Threadkeep import canary (format churn). Runs in CI with the Threadkeep extension source next to this package:
 //
 //   node ci/import-canary.mjs fixtures   the four readers on their hand-written fixtures (the reader, file and
 //                                        redact tests under the no-network preload), then the inbox round trip:
