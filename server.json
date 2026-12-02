@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.skillmerc/threadkeep-mcp",
+  "title": "Threadkeep Memory",
+  "description": "Search and read the AI chats you saved with Threadkeep. Local, read-only, no network.",
+  "version": "0.3.0",
+  "websiteUrl": "https://skillmerc.com/threadkeep/",
+  "repository": {
+    "url": "https://github.com/skillmerc/threadkeep-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/skillmerc/threadkeep-mcp/main/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "threadkeep-mcp",
+      "version": "0.3.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--dir",
+          "description": "Your Threadkeep memory folder: the folder you chose in Threadkeep, the one that holds .threadkeep/index.json.",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

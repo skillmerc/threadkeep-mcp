@@ -1,0 +1,110 @@
+name: publish-mcp-registry
+
+# Publishes server.json to the official MCP Registry (registry.modelcontextprotocol.io)
+# as io.github.skillmerc/threadkeep-mcp, signed in with GitHub Actions OIDC: no token or secret is stored.
+# Run by hand only. dry_run (default true) checks and validates, publishes nothing.
+# The npm package itself is published by publish.yml; this workflow never publishes to npm.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: check and validate only, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-mcp-registry
+  cancel-in-progress: false # never cancel a publish half way
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # OIDC sign-in to the MCP Registry
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      SERVER_NAME: io.github.skillmerc/threadkeep-mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: server.json matches package.json and the npm package
+        run: |
+          set -euo pipefail
+          node -e '
+            const s = require("./server.json"), p = require("./package.json");
+            const pkg = s.packages.find((x) => x.registryType === "npm");
+            const bad = [];
+            if (s.name !== process.env.SERVER_NAME) bad.push("server.json name " + s.name);
+            if (p.mcpName !== s.name) bad.push("package.json mcpName " + p.mcpName);
+            if (s.version !== p.version) bad.push("server.json version " + s.version + " vs package.json " + p.version);
+            if (!pkg || pkg.identifier !== p.name || pkg.version !== p.version) bad.push("npm package entry does not match package.json");
+            if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+            console.log("server.json", s.name, s.version, "matches package.json");
+          '
+          VERSION="$(node -p "require('./package.json').version")"
+          curl --fail --silent --show-error "https://registry.npmjs.org/threadkeep-mcp/$VERSION" > npm.json
+          node -e '
+            const d = require("./npm.json");
+            if (d.mcpName !== process.env.SERVER_NAME) { console.error("npm " + d.version + " mcpName is " + d.mcpName); process.exit(1); }
+            console.log("npm", d.version, "mcpName", d.mcpName);
+          '
+          rm -f npm.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher (pinned release, Sigstore bundle)
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          # sha256 of v1.8.21 mcp-publisher_linux_amd64.tar.gz from the release's asset digest (read 2 Dec 2026)
+          echo "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  $archive" | sha256sum --check
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate
+
+      - name: Real publish only from main
+        if: ${{ !inputs.dry_run }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "publish runs only from main, not $GITHUB_REF" >&2; exit 1; fi
+
+      - name: Sign in to the MCP Registry (GitHub OIDC)
+        if: ${{ !inputs.dry_run }}
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server.json
+        if: ${{ !inputs.dry_run }}
+        run: ./mcp-publisher publish
+
+      - name: Read back
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          curl --fail --silent --show-error "https://registry.modelcontextprotocol.io/v0.1/servers?search=${SERVER_NAME}" > reg.json
+          node -e '
+            const v = process.argv[1], d = require("./reg.json");
+            const hit = (d.servers || []).find((x) => x.server.name === process.env.SERVER_NAME && x.server.version === v);
+            const meta = hit && hit._meta && hit._meta["io.modelcontextprotocol.registry/official"];
+            if (!meta || !meta.isLatest) { console.error("registry does not show " + v + " as latest"); process.exit(1); }
+            console.log("registry:", hit.server.name, v, meta.status, "isLatest", meta.isLatest);
+          ' "$VERSION"
+          rm -f reg.json
